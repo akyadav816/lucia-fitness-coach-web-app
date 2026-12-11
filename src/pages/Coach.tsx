@@ -103,18 +103,13 @@ export default function CoachChat() {
 
   return (
     <>
-      <TopBar title={COACH_NAME} settings />
-      <div className="chat" style={{ maxWidth: 820, margin: '0 auto' }}>
-        <div className="gradient row-flex gap-m" style={{ margin: '0 16px 8px', borderRadius: 20, padding: 12 }}>
-          <LuciaAvatar size={44} ring />
-          <div className="grow">
-            <T v="title-medium">Talk to {COACH_NAME}</T>
-            <T v="small" color="rgba(255,255,255,0.85)">
-              5-minute check-in call
-            </T>
-          </div>
-          <Button kind="white" compact icon={Phone} label="Call" onClick={() => navigate('/call?kind=daily')} />
-        </div>
+      <TopBar
+        title={COACH_NAME}
+        subtitle="Your coach knows your plan. Ask anything about food, workouts or your week."
+        settings
+        right={<Button compact icon={Phone} label="Call" onClick={() => navigate('/call?kind=daily')} />}
+      />
+      <div className="chat w-normal">
         {loading ? (
           <Loading />
         ) : (

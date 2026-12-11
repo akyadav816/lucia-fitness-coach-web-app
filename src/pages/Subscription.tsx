@@ -9,8 +9,8 @@ import { Check, Clock, FlaskConical } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { ask } from '../components/dialogs';
-import { TopBar } from '../components/layout';
-import { Button, Card, InfoCard, Loading, Page, T } from '../components/ui';
+import { Screen } from '../components/layout';
+import { Button, Card, InfoCard, Loading, T } from '../components/ui';
 import { analytics } from '../services/analytics';
 import { hasSubscription, type PlanInfo, type SubscriptionStatus } from '../services/api';
 import { PLAN_LABEL, type Billing } from '../services/billing';
@@ -39,7 +39,9 @@ export default function Subscription() {
     const until = s.accessUntil ? fmtDateTime(s.accessUntil) : 'the end of this period';
     const r = await ask(
       s.inTrial ? 'Cancel your free trial?' : `Cancel ${COACH_NAME} Coach?`,
-      s.inTrial ? `You won't be charged. You keep ${COACH_NAME} Coach until ${until}.` : `You won't be charged again. You keep ${COACH_NAME} Coach until ${until}.`,
+      s.inTrial
+        ? `You won't be charged. You keep ${COACH_NAME} Coach until ${until}.`
+        : `You won't be charged again. You keep ${COACH_NAME} Coach until ${until}.`,
       [
         { text: 'Keep it', value: 'keep', kind: 'text' },
         { text: s.inTrial ? 'Yes, cancel trial' : 'Yes, cancel subscription', value: 'cancel' },
@@ -49,43 +51,48 @@ export default function Subscription() {
   };
 
   return (
-    <>
-      <TopBar title={`${COACH_NAME} Coach`} back />
-      <Page>
-        {!s ? (
-          <Loading />
-        ) : (
-          <>
-            {hasSubscription(s) ? <StatusCard s={s} /> : <Pitch s={s} />}
-            {b.message && (
-              <T v="body-medium" color="var(--error)" className="mt-m">
-                <span role="alert">{b.message}</span>
-              </T>
-            )}
-            <div style={{ height: 16 }} />
-            {!hasSubscription(s) && <Plans b={b} s={s} plans={plans} />}
-            {s.canCancel && (
-              <Button kind="outlined" block label={s.inTrial ? 'Cancel free trial' : 'Cancel subscription'} onClick={b.busy ? undefined : () => void cancel()} />
-            )}
-            <T v="small" className="mt-l">
-              Payments are handled by Razorpay (UPI autopay or card); card and UPI details never reach us.{' '}
-              Prices include GST. Cancel anytime in one click here; you keep access until the end of the period you paid for,
-              and you're never charged again.
+    <Screen
+      title={`${COACH_NAME} Coach`}
+      subtitle={s && hasSubscription(s) ? 'Your subscription' : 'Daily calls and chat with your coach'}
+      back
+      width="wide"
+    >
+      {!s ? (
+        <Loading />
+      ) : (
+        <>
+          {hasSubscription(s) ? <StatusCard s={s} /> : <Pitch s={s} />}
+          {b.message && (
+            <T v="body-medium" color="var(--error)" className="mt-m">
+              <span role="alert">{b.message}</span>
             </T>
-          </>
-        )}
-      </Page>
-    </>
+          )}
+          <div style={{ height: 16 }} />
+          {!hasSubscription(s) && <Plans b={b} s={s} plans={plans} />}
+          {s.canCancel && (
+            <Button
+              kind="outlined"
+              label={s.inTrial ? 'Cancel free trial' : 'Cancel subscription'}
+              onClick={b.busy ? undefined : () => void cancel()}
+            />
+          )}
+          <T v="small" className="mt-l" style={{ maxWidth: 760 }}>
+            Payments are handled by Razorpay (UPI autopay or card); card and UPI details never reach us. Prices include GST. Cancel anytime
+            in one click here; you keep access until the end of the period you paid for, and you're never charged again.
+          </T>
+        </>
+      )}
+    </Screen>
   );
 }
 
 function Plans({ b, s, plans }: { b: Billing; s: SubscriptionStatus; plans: PlanInfo[] | null }) {
   if (s.testBilling) {
     // Test mode: no real payment; the server fakes the subscription.
-    const test: [string, string, string, boolean][] = [
-      ['monthly', 'Monthly · 7 days free', '₹499/month', true],
-      ['quarterly', '3 months', '₹1,199', false],
-      ['yearly', '12 months', '₹3,999', false],
+    const test: [string, string, string, string, boolean][] = [
+      ['monthly', 'Monthly', '₹499', '/month', true],
+      ['quarterly', '3 months', '₹1,199', '₹400/month', false],
+      ['yearly', '12 months', '₹3,999', '₹333/month', false],
     ];
     return (
       <>
@@ -96,13 +103,17 @@ function Plans({ b, s, plans }: { b: Billing; s: SubscriptionStatus; plans: Plan
           text={'The free trial lasts a few minutes, then it "renews" every 30 minutes so you can see the reminder, the charge and cancel.'}
           className="mb-m"
         />
-        <div className="stack gap-m mb-m">
-          {test.map(([id, label, price, trial]) => (
+        <div className="plan-grid mb-l">
+          {test.map(([id, label, price, per, trial]) => (
             <PlanCard
               key={id}
               title={label}
-              subtitle={trial ? `Free trial, then ${price} (test)` : `${price} (test)`}
-              action={trial ? 'Start free trial' : 'Choose'}
+              price={price}
+              per={trial ? per : undefined}
+              subtitle={trial ? 'Free trial first, then monthly. Test payment only.' : `${per}. Test payment only.`}
+              action={trial ? 'Start free trial' : `Choose ${label.toLowerCase()}`}
+              featured={trial}
+              badge={trial ? 'Free trial' : undefined}
               busy={b.busy}
               onClick={() => void b.buyTest(id)}
             />
@@ -124,11 +135,15 @@ function Plans({ b, s, plans }: { b: Billing; s: SubscriptionStatus; plans: Plan
   }
   if (!plans) return <Loading />;
   return (
-    <div className="stack gap-m mb-m">
+    <div className="plan-grid mb-l">
       {plans.map((p) => (
         <PlanCard
           key={p.basePlanId}
-          title={p.freeTrialDays > 0 ? `${p.label} · ${p.freeTrialDays} days free` : p.label}
+          title={p.label}
+          price={inr(p.priceInr)}
+          per={p.months === 1 ? '/month' : undefined}
+          featured={p.freeTrialDays > 0}
+          badge={p.freeTrialDays > 0 ? `${p.freeTrialDays} days free` : undefined}
           subtitle={
             p.freeTrialDays > 0
               ? `Free for ${p.freeTrialDays} days (first trial only), then ${inr(p.priceInr)}/month. No charge today.`
@@ -143,19 +158,47 @@ function Plans({ b, s, plans }: { b: Billing; s: SubscriptionStatus; plans: Plan
   );
 }
 
-function PlanCard({ title, subtitle, action, busy, onClick }: { title: string; subtitle: string; action: string; busy: boolean; onClick: () => void }) {
+function PlanCard({
+  title,
+  price,
+  per,
+  subtitle,
+  action,
+  busy,
+  featured,
+  badge,
+  onClick,
+}: {
+  title: string;
+  price: string;
+  per?: string;
+  subtitle: string;
+  action: string;
+  busy: boolean;
+  featured?: boolean;
+  badge?: string;
+  onClick: () => void;
+}) {
   return (
-    <Card>
-      <div className="row-flex gap-m pad">
-        <div className="grow">
-          <T v="title-small" as="h3">
-            {title}
+    <div className={`price-card${featured ? ' featured' : ''}`}>
+      {badge && <span className="price-badge">{badge}</span>}
+      <T v="title-medium" as="h3">
+        {title}
+      </T>
+      <T v="headline" as="p" className="mt-s">
+        {price}
+        {per && (
+          <T v="body-medium" as="span" muted>
+            {' '}
+            {per}
           </T>
-          <T v="small">{subtitle}</T>
-        </div>
-        <Button compact label={action} busy={busy} onClick={onClick} />
-      </div>
-    </Card>
+        )}
+      </T>
+      <T v="small" className="mt-xs mb-m">
+        {subtitle}
+      </T>
+      <Button kind={featured ? 'filled' : 'outlined'} label={action} busy={busy} onClick={onClick} block />
+    </div>
   );
 }
 
@@ -166,14 +209,14 @@ function Pitch({ s }: { s: SubscriptionStatus }) {
         <T v="title" as="h2">
           Talk to {COACH_NAME} every day
         </T>
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        <ul className="pitch-list">
           {[
             `Daily check-in call with ${COACH_NAME}`,
             '24/7 chat that remembers your plan',
             `${COACH_NAME} updates your plan notes when life changes`,
             `Talk it through with ${COACH_NAME} when you slip, travel or fall ill`,
           ].map((line) => (
-            <li key={line} className="row-flex gap-s mt-s">
+            <li key={line} className="row-flex gap-s">
               <Check size={18} color="var(--primary)" aria-hidden style={{ flexShrink: 0 }} />
               <T v="body-medium" as="span">
                 {line}

@@ -58,11 +58,35 @@ import { coach } from '../state/hooks';
 import { APP_NAME, COACH_NAME } from '../theme';
 
 type Step =
-  | 'name' | 'language' | 'sex' | 'age' | 'height' | 'weight' | 'goal' | 'target'
-  | 'activity' | 'diet' | 'region' | 'workouts' | 'safety' | 'fitness';
+  | 'name'
+  | 'language'
+  | 'sex'
+  | 'age'
+  | 'height'
+  | 'weight'
+  | 'goal'
+  | 'target'
+  | 'activity'
+  | 'diet'
+  | 'region'
+  | 'workouts'
+  | 'safety'
+  | 'fitness';
 const ALL_STEPS: Step[] = [
-  'name', 'language', 'sex', 'age', 'height', 'weight', 'goal', 'target',
-  'activity', 'diet', 'region', 'workouts', 'safety', 'fitness',
+  'name',
+  'language',
+  'sex',
+  'age',
+  'height',
+  'weight',
+  'goal',
+  'target',
+  'activity',
+  'diet',
+  'region',
+  'workouts',
+  'safety',
+  'fitness',
 ];
 
 const LB_PER_KG = 2.20462;
@@ -600,9 +624,18 @@ export default function Onboarding() {
   const [title, why] = QUESTIONS[step];
   return (
     <main className="onboarding">
+      <header className="onboarding-top">
+        <span className="brand-inline">
+          <LuciaAvatar size={32} />
+          <T v="title-medium" as="span">
+            {APP_NAME}
+          </T>
+        </span>
+        <div className="grow" />
+        <Button kind="text" compact label="Sign out" onClick={() => void coach.signOut()} />
+      </header>
       <form
-        className="stack"
-        style={{ flex: 1 }}
+        className="onboarding-card stack"
         onSubmit={(e) => {
           e.preventDefault();
           void next();
@@ -638,7 +671,13 @@ export default function Onboarding() {
           <div className="inner">
             {index > 0 && <Button kind="text" icon={ArrowLeft} label="Back" onClick={saving ? undefined : () => setIndex((i) => i - 1)} />}
             <div className="grow" />
-            <Button type="submit" label={last ? 'Build my plan' : 'Continue'} disabled={!canContinue} busy={saving} style={{ minWidth: 160 }} />
+            <Button
+              type="submit"
+              label={last ? 'Build my plan' : 'Continue'}
+              disabled={!canContinue}
+              busy={saving}
+              style={{ minWidth: 160 }}
+            />
           </div>
         </div>
       </form>

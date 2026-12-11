@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 
-import { TopBar } from '../components/layout';
-import { Button, Page, T } from '../components/ui';
+import { AuthLayout } from '../components/layout';
+import { Button, T } from '../components/ui';
 import { ApiError } from '../services/api';
 import { coach } from '../state/hooks';
 
@@ -48,20 +48,24 @@ export default function Otp() {
   const masked = `${phone.slice(0, 3)} ••••• ${phone.slice(-5)}`;
   return (
     <>
-      <TopBar title="Verify your number" back fallback="/sign-in" />
-      <Page narrow>
+      <AuthLayout
+        title="Enter the code"
+        subtitle={
+          <>
+            We sent a 6-digit code to <strong style={{ color: 'var(--text)' }}>{masked}</strong>
+          </>
+        }
+        back
+        fallback="/sign-in"
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void verify();
           }}
         >
-          <T v="body" muted>
-            Enter the 6-digit code we sent to
-          </T>
-          <T v="title-medium">{masked}</T>
           <input
-            className="field otp-field mt-l"
+            className="field otp-field"
             value={code}
             onChange={(e) => {
               const v = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -91,7 +95,7 @@ export default function Otp() {
           block
           className="mt-s"
         />
-      </Page>
+      </AuthLayout>
     </>
   );
 }

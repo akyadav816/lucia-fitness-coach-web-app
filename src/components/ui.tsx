@@ -15,8 +15,18 @@ export type IconType = LucideIcon;
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 type Variant =
-  | 'display' | 'headline-large' | 'headline' | 'headline-small' | 'title' | 'title-medium' | 'title-small'
-  | 'body' | 'body-medium' | 'small' | 'label' | 'label-medium';
+  | 'display'
+  | 'headline-large'
+  | 'headline'
+  | 'headline-small'
+  | 'title'
+  | 'title-medium'
+  | 'title-small'
+  | 'body'
+  | 'body-medium'
+  | 'small'
+  | 'label'
+  | 'label-medium';
 
 /** Text in the theme's type scale. `muted` uses the secondary text colour. */
 export function T({
@@ -46,7 +56,13 @@ export function T({
 }) {
   const Tag = as ?? 'p';
   return (
-    <Tag id={id} role={role} aria-hidden={ariaHidden} className={cx('t', `t-${v}`, muted && 'muted', center && 'center', className)} style={color ? { color, ...style } : style}>
+    <Tag
+      id={id}
+      role={role}
+      aria-hidden={ariaHidden}
+      className={cx('t', `t-${v}`, muted && 'muted', center && 'center', className)}
+      style={color ? { color, ...style } : style}
+    >
       {children}
     </Tag>
   );
@@ -238,11 +254,11 @@ export function ProgressRing({
 }
 
 /** Section title with an optional action on the right. */
-export function SectionHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+export function SectionHeader({ title, subtitle, action, id }: { title: string; subtitle?: string; action?: ReactNode; id?: string }) {
   return (
     <div className="section-header">
       <div className="grow">
-        <T v="title-medium" as="h2">
+        <T v="title-medium" as="h2" id={id}>
           {title}
         </T>
         {subtitle && <T v="small">{subtitle}</T>}
@@ -435,5 +451,5 @@ export function Loading({ full }: { full?: boolean }) {
 
 /** Page container with the standard padding and width. */
 export function Page({ children, wide, narrow, className }: { children: ReactNode; wide?: boolean; narrow?: boolean; className?: string }) {
-  return <div className={cx('page', wide && 'wide', narrow && 'narrow', className)}>{children}</div>;
+  return <div className={cx('page', wide ? 'w-wide' : narrow ? 'w-narrow' : 'w-normal', className)}>{children}</div>;
 }

@@ -5,8 +5,8 @@
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Dumbbell, Phone, RefreshCw, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { TopBar } from '../components/layout';
-import { Card, IconButton, Loading, LuciaAvatar, Page, Row, T } from '../components/ui';
+import { Screen } from '../components/layout';
+import { Card, IconButton, Loading, LuciaAvatar, Row, T } from '../components/ui';
 import { addDays, dayKey, startOfDay, weekdayIndex } from '../models/logs';
 import { analytics } from '../services/analytics';
 import { ApiError, type WeeklyReport } from '../services/api';
@@ -60,33 +60,31 @@ export default function WeeklyReportPage() {
   const isThisWeek = dayKey(weekStart) === dayKey(thisMonday());
 
   return (
-    <>
-      <TopBar
-        title="Weekly report"
-        back
-        fallback="/progress"
-        right={<IconButton icon={RefreshCw} label="Refresh" onClick={() => r && void load(weekStart)} />}
-      />
-      <Page>
-        <div className="row-flex" style={{ justifyContent: 'space-between' }}>
-          <IconButton icon={ChevronLeft} label="Previous week" onClick={() => shift(-1)} />
-          <T v="title-medium" as="h2" center>
-            {short(weekStart)} – {short(addDays(weekStart, 6))}
-            {isThisWeek ? ' (so far)' : ''}
-          </T>
-          <IconButton icon={ChevronRight} label="Next week" disabled={isThisWeek} onClick={() => shift(1)} />
-        </div>
-        {error ? (
-          <T v="body" center style={{ padding: 24 }}>
-            {error}
-          </T>
-        ) : !r ? (
-          <Loading />
-        ) : (
-          <Report r={r} />
-        )}
-      </Page>
-    </>
+    <Screen
+      title="Weekly report"
+      subtitle={`Your week and a note from ${COACH_NAME}`}
+      back
+      fallback="/progress"
+      right={<IconButton icon={RefreshCw} label="Refresh" onClick={() => r && void load(weekStart)} />}
+    >
+      <div className="row-flex" style={{ justifyContent: 'space-between' }}>
+        <IconButton icon={ChevronLeft} label="Previous week" onClick={() => shift(-1)} />
+        <T v="title-medium" as="h2" center>
+          {short(weekStart)} – {short(addDays(weekStart, 6))}
+          {isThisWeek ? ' (so far)' : ''}
+        </T>
+        <IconButton icon={ChevronRight} label="Next week" disabled={isThisWeek} onClick={() => shift(1)} />
+      </div>
+      {error ? (
+        <T v="body" center style={{ padding: 24 }}>
+          {error}
+        </T>
+      ) : !r ? (
+        <Loading />
+      ) : (
+        <Report r={r} />
+      )}
+    </Screen>
   );
 }
 
@@ -130,23 +128,35 @@ function Report({ r }: { r: WeeklyReport }) {
           sub={`${r.waterAvgGlasses.toFixed(1)} glasses water/day`}
         />
       </div>
-      <T v="title-medium" as="h3" className="mt-l">
-        Steps
-      </T>
-      <T v="small">
-        {nf(r.stepsTotal)} total{delta}
-      </T>
-      <div className="bars mt-s" style={{ height: 160 }} aria-label="Steps per day">
-        {days.map((d) => (
-          <div key={d.day} className="bar-col">
-            {d.workout && <Dumbbell size={14} color="var(--primary)" aria-label="workout" />}
-            <div className="bar" style={{ height: (110 * d.steps) / max, opacity: r.stepTarget > 0 && d.steps >= r.stepTarget ? 1 : 0.4 }} />
-            <T v="label-medium" as="span" className="mt-xs" style={{ whiteSpace: 'nowrap' }}>
-              {new Date(`${d.day}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short' })}
+      <Card className="mt-l">
+        <div className="pad">
+          <T v="title-medium" as="h3">
+            Steps
+          </T>
+          <T v="small">
+            {nf(r.stepsTotal)} total{delta}
+          </T>
+          {r.stepsTotal === 0 && (
+            <T v="body-medium" muted className="mt-m">
+              No steps logged this week. Add today's from the steps tile on Today.
             </T>
+          )}
+          <div className="bars mt-s" style={{ height: 160 }} aria-label="Steps per day">
+            {days.map((d) => (
+              <div key={d.day} className="bar-col">
+                {d.workout && <Dumbbell size={14} color="var(--primary)" aria-label="workout" />}
+                <div
+                  className="bar"
+                  style={{ height: (110 * d.steps) / max, opacity: r.stepTarget > 0 && d.steps >= r.stepTarget ? 1 : 0.4 }}
+                />
+                <T v="label-medium" as="span" className="mt-xs" style={{ whiteSpace: 'nowrap' }}>
+                  {new Date(`${d.day}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short' })}
+                </T>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      </Card>
       <div className="mt-m">
         {r.bestDay && (
           <Row

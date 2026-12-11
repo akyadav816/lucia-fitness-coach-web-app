@@ -3,8 +3,8 @@ import { ArrowDown, VideoOff } from 'lucide-react';
 import { Navigate, useParams } from 'react-router';
 
 import { DemoVideo } from '../components/DemoVideo';
-import { TopBar } from '../components/layout';
-import { Card, Page, Row, T } from '../components/ui';
+import { Screen } from '../components/layout';
+import { Card, Row, T } from '../components/ui';
 import { exerciseById } from '../content/exercises';
 
 export default function ExerciseDetail() {
@@ -13,42 +13,46 @@ export default function ExerciseDetail() {
   if (!e) return <Navigate to="/library" replace />;
   const easier = e.easierId ? exerciseById[e.easierId] : null;
   return (
-    <>
-      <TopBar title={e.name} back fallback="/library" />
-      <Page>
+    <Screen title={e.name} subtitle={e.nameHi} back fallback="/library" width="wide">
+      <div className="split exercise-split">
         <DemoVideo
           exercise={e}
           aspectRatio={16 / 9}
-          maxHeight={420}
+          maxHeight={480}
           fallback={
             <div className="demo-fallback" style={{ aspectRatio: '16 / 9' }}>
               <VideoOff size={40} className="muted" aria-hidden />
               <T v="body-medium" className="mt-xs">
-                Demo video coming soon. Follow the steps below.
+                Demo video coming soon. Follow the steps.
               </T>
             </div>
           }
         />
-        <T v="title-medium" className="mt-l">
-          {e.nameHi}
-        </T>
-        <T v="title-small" as="h2" className="mt-m">
-          How to do it
-        </T>
-        <ol style={{ margin: '4px 0 0', paddingLeft: 22 }}>
-          {e.cues.map((cue) => (
-            <li key={cue} className="t-body">
-              {cue}
-            </li>
-          ))}
-        </ol>
-        {e.stresses.length > 0 && <T v="small" className="mt-m">Loads: {e.stresses.join(', ')}</T>}
-        {easier && (
-          <Card className="mt-l">
-            <Row icon={ArrowDown} title={`Easier version: ${easier.name}`} to={`/exercise/${easier.id}`} />
+        <aside className="split-aside">
+          <Card>
+            <div className="pad">
+              <T v="title-medium" as="h2">
+                How to do it
+              </T>
+              <ol className="cue-list">
+                {e.cues.map((cue) => (
+                  <li key={cue}>{cue}</li>
+                ))}
+              </ol>
+              {e.stresses.length > 0 && (
+                <T v="small" className="mt-m">
+                  Loads the {e.stresses.join(', ')}. Go easy, or pick the easier version, if it hurts.
+                </T>
+              )}
+            </div>
           </Card>
-        )}
-      </Page>
-    </>
+          {easier && (
+            <Card className="mt-m">
+              <Row icon={ArrowDown} title={`Easier version: ${easier.name}`} to={`/exercise/${easier.id}`} />
+            </Card>
+          )}
+        </aside>
+      </div>
+    </Screen>
   );
 }

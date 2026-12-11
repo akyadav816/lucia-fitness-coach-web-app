@@ -7,8 +7,8 @@ import { FlaskConical, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { TopBar } from '../components/layout';
-import { Button, InfoCard, Page, T } from '../components/ui';
+import { AuthLayout } from '../components/layout';
+import { Button, InfoCard, T } from '../components/ui';
 import { analytics } from '../services/analytics';
 import { ApiError, api, type ServerConfig } from '../services/api';
 import { coach } from '../state/hooks';
@@ -47,21 +47,18 @@ export default function SignIn() {
   const phones = config?.testPhones ?? [];
   return (
     <>
-      <TopBar title="Sign in" back fallback="/welcome" />
-      <Page narrow>
+      <AuthLayout
+        title="Sign in or create your account"
+        subtitle="Enter your mobile number. We'll send a 6-digit code: it signs you in, or creates your account if you're new."
+        back
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void send();
           }}
         >
-          <T v="headline-small" as="h2">
-            Your mobile number
-          </T>
-          <T v="body-medium" muted className="mt-xs">
-            We'll send a 6-digit code to sign you in, or to create your account if you're new.
-          </T>
-          <label className="phone-field mt-xl">
+          <label className="phone-field">
             <T v="title-medium" as="span">
               +91
             </T>
@@ -89,8 +86,7 @@ export default function SignIn() {
         <div className="row-flex gap-s mt-l" style={{ alignItems: 'flex-start' }}>
           <Lock size={16} className="muted" aria-hidden style={{ flexShrink: 0, marginTop: 1 }} />
           <T v="small">
-            Your number is only used to sign you in. Next, we'll show exactly what data {COACH_NAME} uses and why, before
-            anything is saved.
+            Your number is only used to sign you in. Next, we'll show exactly what data {COACH_NAME} uses and why, before anything is saved.
           </T>
         </div>
         {config?.testMode && phones.length > 0 && (
@@ -107,7 +103,7 @@ export default function SignIn() {
             className="mt-xl"
           />
         )}
-      </Page>
+      </AuthLayout>
     </>
   );
 }

@@ -16,8 +16,8 @@ import {
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { TimePrompt, ask } from '../components/dialogs';
-import { TopBar } from '../components/layout';
-import { Card, Divider, Page, Row, Segmented, Switch, T } from '../components/ui';
+import { Screen } from '../components/layout';
+import { Card, Divider, Row, Segmented, Switch, T } from '../components/ui';
 import { WELLNESS_DISCLAIMER } from '../engine/safety';
 import { dietLabel, equipmentLabel, goalLabel, regionLabel } from '../models/profile';
 import { ApiError, type CallSettings } from '../services/api';
@@ -67,65 +67,66 @@ export default function Settings() {
   };
 
   return (
-    <>
-      <TopBar title="Settings" back />
-      <Page>
-        <div className="stack gap-l">
-          {p && (
-            <Card>
-              <Row title={p.name} subtitle={`${formatPhone(s.phone)} · ${p.age} yrs · ${goalLabel[p.goal]}`} />
-              <Divider inset={16} />
-              <Row icon={UtensilsCrossed} title="Diet" subtitle={`${dietLabel[p.diet]} · ${regionLabel[p.region]}`} />
-              <Divider inset={56} />
-              <Row icon={Dumbbell} title="Workouts" subtitle={`${equipmentLabel[p.equipment]} · ${p.minutesPerDay} min/day`} />
-            </Card>
+    <Screen title="Settings" subtitle="Profile, preferences and your account" back>
+      <div className="stack gap-l">
+        {p && (
+          <Card>
+            <Row title={p.name} subtitle={`${formatPhone(s.phone)} · ${p.age} yrs · ${goalLabel[p.goal]}`} />
+            <Divider inset={16} />
+            <Row icon={UtensilsCrossed} title="Diet" subtitle={`${dietLabel[p.diet]} · ${regionLabel[p.region]}`} />
+            <Divider inset={56} />
+            <Row icon={Dumbbell} title="Workouts" subtitle={`${equipmentLabel[p.equipment]} · ${p.minutesPerDay} min/day`} />
+          </Card>
+        )}
+        <Card>
+          <AppearanceSetting />
+          <Divider inset={56} />
+          <DailyCallSettings />
+        </Card>
+        <Card>
+          <Row icon={Crown} title="Subscription" subtitle={subscriptionSummary(b.status)} to="/subscription" />
+          <Divider inset={56} />
+          <Row
+            icon={s.hasPendingSync ? CloudUpload : CloudCheck}
+            title="Sync"
+            subtitle={
+              s.lastSyncError
+                ? `Waiting to sync: ${s.lastSyncError}`
+                : s.hasPendingSync
+                  ? 'Saving your changes…'
+                  : 'All changes saved to your account'
+            }
+            onClick={() => void s.pullFromServer()}
+          />
+          <Divider inset={56} />
+          <Row
+            icon={Info}
+            title="About"
+            subtitle={APP_FULL_NAME}
+            onClick={() => void ask(APP_FULL_NAME, `Version ${APP_VERSION} · preview\n\n${WELLNESS_DISCLAIMER}`)}
+          />
+          <Divider inset={56} />
+          <Row icon={LogOut} title="Sign out" onClick={() => void confirmSignOut()} />
+        </Card>
+        <div style={{ padding: '0 4px' }}>
+          <T v="small">{WELLNESS_DISCLAIMER}</T>
+          {s.consentAt && (
+            <T v="small" className="mt-s">
+              Consent given on {fmtDateTime(s.consentAt)}
+            </T>
           )}
-          <Card>
-            <AppearanceSetting />
-            <Divider inset={56} />
-            <DailyCallSettings />
-          </Card>
-          <Card>
-            <Row icon={Crown} title="Subscription" subtitle={subscriptionSummary(b.status)} to="/subscription" />
-            <Divider inset={56} />
-            <Row
-              icon={s.hasPendingSync ? CloudUpload : CloudCheck}
-              title="Sync"
-              subtitle={
-                s.lastSyncError
-                  ? `Waiting to sync: ${s.lastSyncError}`
-                  : s.hasPendingSync
-                    ? 'Saving your changes…'
-                    : 'All changes saved to your account'
-              }
-              onClick={() => void s.pullFromServer()}
-            />
-            <Divider inset={56} />
-            <Row
-              icon={Info}
-              title="About"
-              subtitle={APP_FULL_NAME}
-              onClick={() => void ask(APP_FULL_NAME, `Version ${APP_VERSION} · preview\n\n${WELLNESS_DISCLAIMER}`)}
-            />
-            <Divider inset={56} />
-            <Row icon={LogOut} title="Sign out" onClick={() => void confirmSignOut()} />
-          </Card>
-          <div style={{ padding: '0 4px' }}>
-            <T v="small">{WELLNESS_DISCLAIMER}</T>
-            {s.consentAt && <T v="small" className="mt-s">Consent given on {fmtDateTime(s.consentAt)}</T>}
-          </div>
-          <Card>
-            <Row
-              icon={Trash2}
-              danger
-              title="Delete all my data"
-              subtitle="Permanently deletes your account, profile, plan, logs and chats"
-              onClick={() => void confirmDelete()}
-            />
-          </Card>
         </div>
-      </Page>
-    </>
+        <Card>
+          <Row
+            icon={Trash2}
+            danger
+            title="Delete all my data"
+            subtitle="Permanently deletes your account, profile, plan, logs and chats"
+            onClick={() => void confirmDelete()}
+          />
+        </Card>
+      </div>
+    </Screen>
   );
 }
 
@@ -199,11 +200,20 @@ function DailyCallSettings() {
       <Row
         icon={Phone}
         title={`Daily call with ${COACH_NAME}`}
-        subtitle={cs.enabled ? `Every day at ${cs.dailyTime}` : 'Off'}
+        subtitle={cs.enabled ? `Every day at ${cs.dailyTime}, with a reminder on Today` : 'Off'}
         right={<Switch label={`Daily call with ${COACH_NAME}`} checked={cs.enabled} onChange={(v) => void save({ ...cs, enabled: v })} />}
       />
       {cs.enabled && (
-        <Row icon={Clock} title="Call time" right={<T v="title-small" as="span">{cs.dailyTime}</T>} onClick={() => setPicking(true)} />
+        <Row
+          icon={Clock}
+          title="Call time"
+          right={
+            <T v="title-small" as="span">
+              {cs.dailyTime}
+            </T>
+          }
+          onClick={() => setPicking(true)}
+        />
       )}
       <Divider inset={56} />
       <Row

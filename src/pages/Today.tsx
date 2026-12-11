@@ -1,109 +1,130 @@
-/** Today: greeting, streak and steps, plan updates, fasting, notes, the workout, water and meals. */
-import { BellRing, CircleCheck, Circle, Droplet, Dumbbell, Flower2, Minus, Moon, Pin, Plus, TrendingUp } from 'lucide-react';
-import { useState } from 'react';
+/** Today: greeting, plan updates, fasting and notes, today's numbers (steps, water,
+ * meals, streak), the workout and the meals to tick off. */
+import {
+  BellRing,
+  Circle,
+  CircleCheck,
+  Droplet,
+  Dumbbell,
+  Flame,
+  Flower2,
+  Footprints,
+  MessageCircle,
+  Minus,
+  Moon,
+  Phone,
+  Pin,
+  Play,
+  Plus,
+  TrendingUp,
+  UtensilsCrossed,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 
 import { NumberPrompt } from '../components/dialogs';
-import { TopBar } from '../components/layout';
-import { Button, Card, Divider, IconBadge, InfoCard, Page, Pill, ProgressRing, SectionHeader, T } from '../components/ui';
+import { Screen } from '../components/layout';
+import { Button, Card, Divider, IconBadge, InfoCard, LuciaAvatar, ProgressRing, SectionHeader, T } from '../components/ui';
+import { exerciseById } from '../content/exercises';
 import { fastingSubtitle, fastingTitle } from '../engine/fasting';
 import { estimatedMinutes, levelLabel } from '../models/plan';
 import { trialEndsTitle, trialReminderText } from '../services/trialText';
 import { useBilling, useCoach } from '../state/hooks';
+import { COACH_NAME } from '../theme';
 
 const compact = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
 export default function Today() {
   const s = useCoach();
   const plan = s.plan!;
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const date = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
-    <>
-      <TopBar title="Today" settings />
-      <Page wide>
-        <Hero />
-        <TrialEndingBanner />
-        {s.lastProgressionChanges.length > 0 && (
-          <InfoCard
-            icon={TrendingUp}
-            title="Your plan was updated"
-            text={s.lastProgressionChanges.map((c) => `• ${c}`).join('\n')}
-            className="mt-m"
+    <Screen
+      title={`${greet}, ${s.profile!.name}`}
+      subtitle={`${date} · Week ${plan.week}`}
+      docTitle="Today"
+      settings
+      width="wide"
+      right={<Button compact icon={Phone} label={`Talk to ${COACH_NAME}`} to="/call?kind=daily" className="hide-phone" />}
+    >
+      <CallReminder />
+      <TrialEndingBanner />
+      {s.lastProgressionChanges.length > 0 && (
+        <InfoCard
+          icon={TrendingUp}
+          title="Your plan was updated"
+          text={s.lastProgressionChanges.map((c) => `• ${c}`).join('\n')}
+          className="mb-m"
+        />
+      )}
+      {s.todayFasting && (
+        <InfoCard
+          icon={Moon}
+          tone="calm"
+          title={fastingTitle(s.todayFasting)}
+          text={`${fastingSubtitle(s.todayFasting)} Keep today's workout light.`}
+          className="mb-m"
+        />
+      )}
+      {plan.notes.map((n) => (
+        <InfoCard key={n} icon={Pin} tone="neutral" title={n} className="mb-m" />
+      ))}
+      <div className="kpis">
+        <StepsTile />
+        <WaterCard />
+        <MealsTile />
+        <StreakTile />
+      </div>
+      <div className="today-grid">
+        <section aria-labelledby="move-h">
+          <SectionHeader title="Move" id="move-h" />
+          <WorkoutCard />
+          <CoachCard />
+        </section>
+        <section aria-labelledby="meals-h">
+          <SectionHeader
+            title="Today's meals"
+            id="meals-h"
+            subtitle={`${plan.calorieTarget} kcal · ${plan.proteinTargetG} g protein target`}
+            action={<Button kind="text" compact label="Week plan" to="/plan" />}
           />
-        )}
-        {s.todayFasting && (
-          <InfoCard
-            icon={Moon}
-            tone="calm"
-            title={fastingTitle(s.todayFasting)}
-            text={`${fastingSubtitle(s.todayFasting)} Keep today's workout light.`}
-            className="mt-m"
-          />
-        )}
-        {plan.notes.map((n) => (
-          <InfoCard key={n} icon={Pin} tone="neutral" title={n} className="mt-m" />
-        ))}
-        <div className="today-grid">
-          <section>
-            <SectionHeader title="Move" />
-            <WorkoutCard />
-            <WaterCard />
-          </section>
-          <section>
-            <SectionHeader title="Today's meals" subtitle={`${plan.calorieTarget} kcal · ${plan.proteinTargetG} g protein`} />
-            <MealsList />
-          </section>
-        </div>
-      </Page>
-    </>
+          <MealsList />
+        </section>
+      </div>
+    </Screen>
   );
 }
 
-/** Greeting, streak and today's steps on the brand gradient. */
-function Hero() {
+/** Today's steps against the goal, with manual entry (browsers can't read a step counter). */
+function StepsTile() {
   const s = useCoach();
   const [askSteps, setAskSteps] = useState(false);
   const steps = s.today.steps;
   const target = s.plan!.stepTarget;
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const soft = 'rgba(255,255,255,0.85)';
   return (
-    <div className="hero gradient">
-      <div className="row-flex gap-m" style={{ alignItems: 'flex-start' }}>
-        <div className="grow">
-          <T v="body-medium" color={soft}>
-            {greet}
-          </T>
-          <T v="headline" as="h2">
-            {s.profile!.name}
-          </T>
-          <div className="row-flex wrap gap-s mt-s">
-            <Pill text={`Week ${s.plan!.week}`} />
-            <Pill text={s.streak === 0 ? 'Start your streak' : `🔥 ${s.streak}-day streak`} />
-          </div>
-        </div>
+    <div className="kpi kpi-brand">
+      <div className="row-flex gap-m">
         <ProgressRing
           value={target ? steps / target : 0}
-          size={104}
+          size={64}
+          stroke={7}
           color="#FFFFFF"
-          track="rgba(255,255,255,0.28)"
+          track="rgba(255,255,255,0.3)"
           label={`${steps} of ${target} steps today`}
         >
-          <T v="title" as="span" style={{ lineHeight: '24px' }}>
-            {compact(steps)}
-          </T>
-          <T v="label-medium" as="span" color={soft} style={{ fontSize: 11 }}>
-            of {compact(target)}
-          </T>
-          <T v="label-medium" as="span" color={soft} style={{ fontSize: 11 }}>
-            steps
-          </T>
+          <Footprints size={22} />
         </ProgressRing>
+        <div className="grow">
+          <span className="kpi-label">Steps</span>
+          <span className="kpi-value">{compact(steps)}</span>
+          <span className="kpi-sub">of {target.toLocaleString('en-IN')}</span>
+        </div>
       </div>
-      <div className="row-flex wrap gap-s mt-m">
-        <button type="button" className="hero-button" style={{ background: '#fff', color: 'var(--brand-deep)' }} onClick={() => setAskSteps(true)}>
-          Enter steps
-        </button>
-      </div>
+      <button type="button" className="kpi-action" onClick={() => setAskSteps(true)}>
+        Enter steps
+      </button>
       <NumberPrompt
         open={askSteps}
         title="Steps today"
@@ -119,27 +140,118 @@ function Hero() {
   );
 }
 
+function MealsTile() {
+  const s = useCoach();
+  const meals = s.todayMeals;
+  const eaten = s.today.mealsDone.filter((i) => i < meals.length);
+  const kcal = eaten.reduce((a, i) => a + meals[i].kcal, 0);
+  return (
+    <div className="kpi">
+      <div className="row-flex gap-m">
+        <IconBadge icon={UtensilsCrossed} size={44} />
+        <div className="grow">
+          <span className="kpi-label">Meals</span>
+          <span className="kpi-value">
+            {eaten.length}/{meals.length}
+          </span>
+          <span className="kpi-sub">
+            {kcal.toLocaleString('en-IN')} / {s.plan!.calorieTarget.toLocaleString('en-IN')} kcal
+          </span>
+        </div>
+      </div>
+      <div className="progress-bar mt-m" aria-hidden>
+        <div style={{ width: `${Math.min(100, (kcal / s.plan!.calorieTarget) * 100)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function StreakTile() {
+  const s = useCoach();
+  return (
+    <div className="kpi">
+      <div className="row-flex gap-m">
+        <IconBadge icon={Flame} size={44} />
+        <div className="grow">
+          <span className="kpi-label">Streak</span>
+          <span className="kpi-value">
+            {s.streak} {s.streak === 1 ? 'day' : 'days'}
+          </span>
+          <span className="kpi-sub">{s.streak === 0 ? 'Start it today' : 'Keep it going'}</span>
+        </div>
+      </div>
+      <Link to="/progress" className="kpi-link">
+        See progress
+      </Link>
+    </div>
+  );
+}
+
 function WorkoutCard() {
   const s = useCoach();
   const w = s.todayWorkout!;
   const done = s.workoutDoneToday;
+  if (w.isRest)
+    return (
+      <Card>
+        <div className="row-flex gap-m pad">
+          <IconBadge icon={Flower2} />
+          <div className="grow">
+            <T v="title-medium" as="h3">
+              Rest day
+            </T>
+            <T v="small">Take a walk and hit your step goal.</T>
+          </div>
+        </div>
+      </Card>
+    );
+  const shown = w.items.slice(0, 4);
   return (
     <Card>
+      <div className="pad">
+        <div className="row-flex gap-m">
+          <IconBadge icon={Dumbbell} />
+          <div className="grow">
+            <T v="title-medium" as="h3">
+              {w.title}
+            </T>
+            <T v="small">
+              {done ? 'Done today ✓ Great work!' : `~${estimatedMinutes(w)} min · ${w.items.length} moves · ${levelLabel[s.plan!.level]}`}
+            </T>
+          </div>
+        </div>
+        <ul className="move-list">
+          {shown.map((it, i) => (
+            <li key={`${it.exerciseId}-${i}`}>
+              <span>{exerciseById[it.exerciseId]?.name ?? it.exerciseId}</span>
+              <span className="muted">
+                {it.sets} × {it.reps !== null ? `${it.reps}` : `${it.seconds}s`}
+              </span>
+            </li>
+          ))}
+          {w.items.length > shown.length && <li className="muted">+ {w.items.length - shown.length} more</li>}
+        </ul>
+        <div className="row-flex gap-s mt-l">
+          <Button icon={Play} label={done ? 'Do it again' : 'Start workout'} to={`/workout/${s.todayIndex}`} />
+          <Button kind="text" label="View plan" to="/plan" />
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function CoachCard() {
+  return (
+    <Card className="mt-m">
       <div className="row-flex gap-m pad">
-        <IconBadge icon={w.isRest ? Flower2 : Dumbbell} />
+        <LuciaAvatar size={44} />
         <div className="grow">
           <T v="title-medium" as="h3">
-            {w.isRest ? 'Rest day' : w.title}
+            Ask {COACH_NAME}
           </T>
-          <T v="small">
-            {w.isRest
-              ? 'Take a walk and hit your step goal'
-              : done
-                ? 'Done today ✓ Great work!'
-                : `~${estimatedMinutes(w)} min · ${w.items.length} moves · ${levelLabel[s.plan!.level]}`}
-          </T>
+          <T v="small">Eating out, travelling or short on time? She'll adjust today's plan.</T>
         </div>
-        {!w.isRest && <Button compact label={done ? 'Again' : 'Start'} to={`/workout/${s.todayIndex}`} />}
+        <Button kind="tonal" compact icon={MessageCircle} label="Chat" to="/coach" />
       </div>
     </Card>
   );
@@ -150,49 +262,31 @@ function WaterCard() {
   const glasses = s.today.waterGlasses;
   const target = Math.round(s.plan!.waterMl / 250);
   return (
-    <Card className="mt-m">
-      <div className="pad" style={{ paddingRight: 8 }}>
-        <div className="row-flex gap-m">
-          <IconBadge icon={Droplet} background="var(--secondary-container)" color="var(--on-secondary-container)" />
-          <div className="grow">
-            <T v="title-medium" as="h3">
-              Water
-            </T>
-            <T v="small" aria-live="polite">
-              {glasses} of {target} glasses
-            </T>
-          </div>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Remove a glass"
-            disabled={glasses === 0}
-            onClick={() => void s.addWater(-1)}
-          >
-            <Minus size={22} aria-hidden />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Add a glass"
-            onClick={() => void s.addWater(1)}
-            style={{ background: 'var(--secondary-container)', color: 'var(--on-secondary-container)' }}
-          >
-            <Plus size={22} aria-hidden />
-          </button>
-        </div>
-        <div className="water-drops" aria-hidden>
-          {Array.from({ length: target }, (_, i) => (
-            <Droplet
-              key={i}
-              size={20}
-              color={i < glasses ? 'var(--secondary)' : 'var(--outline)'}
-              fill={i < glasses ? 'var(--secondary)' : 'none'}
-            />
-          ))}
+    <div className="kpi">
+      <div className="row-flex gap-m">
+        <IconBadge icon={Droplet} size={44} background="var(--secondary-container)" color="var(--on-secondary-container)" />
+        <div className="grow">
+          <span className="kpi-label">Water</span>
+          <span className="kpi-value" aria-live="polite">
+            {glasses}/{target}
+          </span>
+          <span className="kpi-sub">glasses</span>
         </div>
       </div>
-    </Card>
+      <div className="row-flex gap-s mt-m">
+        <button type="button" className="kpi-step" aria-label="Remove a glass" disabled={glasses === 0} onClick={() => void s.addWater(-1)}>
+          <Minus size={18} aria-hidden />
+        </button>
+        <div className="water-bar grow" aria-hidden>
+          {Array.from({ length: target }, (_, i) => (
+            <span key={i} className={i < glasses ? 'on' : ''} />
+          ))}
+        </div>
+        <button type="button" className="kpi-step add" aria-label="Add a glass" onClick={() => void s.addWater(1)}>
+          <Plus size={18} aria-hidden />
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -225,12 +319,47 @@ function MealsList() {
                   {m.slot} · {m.portion} · {m.kcal} kcal
                 </T>
               </span>
-              {eaten ? <CircleCheck size={24} color="var(--primary)" aria-hidden /> : <Circle size={24} color="var(--outline)" aria-hidden />}
+              {eaten ? (
+                <CircleCheck size={24} color="var(--primary)" aria-hidden />
+              ) : (
+                <Circle size={24} color="var(--outline)" aria-hidden />
+              )}
             </button>
           </div>
         );
       })}
     </Card>
+  );
+}
+
+/** The web has no push reminder for the daily call, so Today shows one from
+ * the chosen call time until three hours after it. */
+function CallReminder() {
+  const s = useCoach();
+  const [time, setTime] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    s.api.getCallSettings().then(
+      (c) => live && setTime(c.enabled ? c.dailyTime : null),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [s.api]);
+  const [now] = useState(() => new Date());
+  if (!time) return null;
+  const [h, m] = time.split(':').map(Number);
+  const minutes = now.getHours() * 60 + now.getMinutes() - (h * 60 + m);
+  if (minutes < 0 || minutes > 180) return null;
+  return (
+    <InfoCard
+      icon={Phone}
+      title={`Time for your check-in with ${COACH_NAME}`}
+      text="Five minutes on how today went. Tap to call."
+      to="/call?kind=daily"
+      className="mb-m"
+    />
   );
 }
 
@@ -250,7 +379,7 @@ function TrialEndingBanner() {
       title={trialEndsTitle(new Date(sub.nextChargeAt))}
       text={trialReminderText(sub)}
       to="/subscription"
-      className="mt-m"
+      className="mb-m"
     />
   );
 }

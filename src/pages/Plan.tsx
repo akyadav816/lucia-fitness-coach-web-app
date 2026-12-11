@@ -1,10 +1,11 @@
 /** My plan: this week's workouts and each day's meals (with fasting applied). */
-import { ChevronRight, Lightbulb, Moon, PlaySquare } from 'lucide-react';
+import { ChevronRight, Footprints, Lightbulb, Moon, PlaySquare } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 import { FastingSheet } from '../components/FastingSheet';
-import { TopBar } from '../components/layout';
-import { Button, Card, InfoCard, Page, Segmented, T } from '../components/ui';
+import { Screen } from '../components/layout';
+import { Button, Card, InfoCard, Segmented, T } from '../components/ui';
 import { fastingSubtitle, fastingTitle } from '../engine/fasting';
 import { estimatedMinutes, fastingOn, levelLabel, type Meal } from '../models/plan';
 import { useCoach } from '../state/hooks';
@@ -14,25 +15,29 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export default function PlanPage() {
+  const s = useCoach();
   const [tab, setTab] = useState<'workouts' | 'meals'>('workouts');
   return (
-    <>
-      <TopBar title="My plan" settings />
-      <Page>
-        <div className="stack mb-m" style={{ alignItems: 'center' }}>
-          <Segmented
-            label="Show"
-            options={[
-              { key: 'workouts', label: 'Workouts' },
-              { key: 'meals', label: 'Meals' },
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
-        </div>
-        {tab === 'workouts' ? <Workouts /> : <Meals />}
-      </Page>
-    </>
+    <Screen
+      title="My plan"
+      subtitle={`Week ${s.plan!.week} · ${levelLabel[s.plan!.level]} · ${s.plan!.calorieTarget} kcal a day`}
+      settings
+      width="wide"
+      right={<Button kind="outlined" compact icon={PlaySquare} label="Exercise library" to="/library" className="hide-phone" />}
+    >
+      <div className="mb-l">
+        <Segmented
+          label="Show"
+          options={[
+            { key: 'workouts', label: 'Workouts' },
+            { key: 'meals', label: 'Meals' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      </div>
+      {tab === 'workouts' ? <Workouts /> : <Meals />}
+    </Screen>
   );
 }
 
@@ -41,52 +46,44 @@ function Workouts() {
   const plan = s.plan!;
   return (
     <>
-      <T v="title-medium" as="h2" className="mb-s">
-        Week {plan.week} · {levelLabel[plan.level]} · plan v{plan.version}
-      </T>
-      <div className="stack gap-s">
+      <div className="week-grid">
         {plan.weekWorkouts.map((w, i) => {
           const today = i === s.todayIndex;
           const body = (
-            <div className="row-flex gap-m pad-m">
-              <span
-                aria-hidden
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  background: today ? 'var(--primary)' : 'var(--surface-high)',
-                  color: today ? 'var(--on-primary)' : 'var(--text)',
-                  fontWeight: 600,
-                  fontSize: 14,
-                }}
-              >
-                {DAYS[i].slice(0, 2)}
+            <>
+              <div className="row-flex">
+                <span className="t-label-medium muted grow">{DAY_NAMES[i]}</span>
+                {today && <span className="today-badge">Today</span>}
+              </div>
+              <T v="title-small" as="h2" className="mt-s">
+                <span className="sr-only">
+                  {DAY_NAMES[i]}
+                  {today ? ' (today)' : ''}:{' '}
+                </span>
+                {w.title}
+              </T>
+              <T v="small">
+                {w.isRest
+                  ? `Walk · ${plan.stepTarget.toLocaleString('en-IN')} steps`
+                  : `~${estimatedMinutes(w)} min · ${w.items.length} moves`}
+              </T>
+              <span className="day-icon" aria-hidden>
+                {w.isRest ? <Footprints size={18} /> : <ChevronRight size={18} />}
               </span>
-              <span className="grow">
-                <T v="title-small" as="span" style={{ display: 'block' }}>
-                  <span className="sr-only">{DAY_NAMES[i]}{today ? ' (today)' : ''}: </span>
-                  {w.title}
-                </T>
-                <T v="small" as="span" style={{ display: 'block' }}>
-                  {w.isRest ? `Walk · ${plan.stepTarget} steps` : `~${estimatedMinutes(w)} min · ${w.items.length} moves`}
-                </T>
-              </span>
-              {!w.isRest && <ChevronRight size={22} className="muted" aria-hidden />}
-            </div>
+            </>
           );
-          return (
-            <Card key={i} to={w.isRest ? undefined : `/workout/${i}`}>
+          return w.isRest ? (
+            <div key={i} className={`day-card rest${today ? ' today' : ''}`}>
               {body}
-            </Card>
+            </div>
+          ) : (
+            <Link key={i} to={`/workout/${i}`} className={`day-card${today ? ' today' : ''}`}>
+              {body}
+            </Link>
           );
         })}
       </div>
-      <Button kind="outlined" icon={PlaySquare} label="Exercise library" to="/library" block className="mt-m" />
+      <Button kind="outlined" icon={PlaySquare} label="Exercise library" to="/library" block className="mt-l show-phone" />
     </>
   );
 }
@@ -133,7 +130,7 @@ function Meals() {
         <Button kind="text" compact icon={Moon} label="Fasting days" onClick={() => setSheet(true)} />
       </div>
       {fast && <InfoCard icon={Moon} tone="calm" title={fastingTitle(fast)} text={fastingSubtitle(fast)} className="mt-s" />}
-      <div className="stack gap-s mt-m">
+      <div className="meal-grid mt-m">
         {meals.map((m, i) => (
           <MealTile key={`${m.slot}-${i}`} m={m} />
         ))}

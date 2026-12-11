@@ -202,7 +202,14 @@ export default function CallPage() {
           </T>
         )}
         {soundBlocked && inCall && (
-          <Button kind="white" compact icon={Volume2} label="Turn on sound" className="mt-m" onClick={() => void room.current?.startAudio()} />
+          <Button
+            kind="white"
+            compact
+            icon={Volume2}
+            label="Turn on sound"
+            className="mt-m"
+            onClick={() => void room.current?.startAudio()}
+          />
         )}
         <div style={{ height: 24 }} />
         {phase === 'done' && (
@@ -250,7 +257,12 @@ export default function CallPage() {
             <Round icon={PhoneOff} label="End" size={76} background="var(--danger)" color="#FFFFFF" onClick={() => void hangUp()} />
           </div>
         ) : phase === 'finishing' || phase === 'starting' ? (
-          <span className="spinner" style={{ borderColor: 'rgba(255,255,255,0.3)', borderTopColor: '#fff' }} role="status" aria-label="Please wait" />
+          <span
+            className="spinner"
+            style={{ borderColor: 'rgba(255,255,255,0.3)', borderTopColor: '#fff' }}
+            role="status"
+            aria-label="Please wait"
+          />
         ) : phase === 'error' && needsCoach ? (
           <Button kind="white" label="Start free trial" block onClick={() => navigate('/subscription', { replace: true })} />
         ) : (
@@ -283,17 +295,20 @@ function Round({
   size?: number;
 }) {
   return (
-    <div className="stack" style={{ alignItems: 'center' }}>
-      <button
-        type="button"
-        className="round-button"
-        aria-label={label}
-        onClick={onClick}
-        disabled={!onClick}
-        style={{ width: size, height: size, background, color }}
-      >
-        <Icon size={size * 0.42} aria-hidden />
-      </button>
+    <div className="stack" style={{ alignItems: 'center', width: 96 }}>
+      {/* Same-height slot for every button, so the labels line up. */}
+      <div style={{ height: 76, display: 'flex', alignItems: 'center' }}>
+        <button
+          type="button"
+          className="round-button"
+          aria-label={label}
+          onClick={onClick}
+          disabled={!onClick}
+          style={{ width: size, height: size, background, color }}
+        >
+          <Icon size={size * 0.42} aria-hidden />
+        </button>
+      </div>
       <T v="label-medium" className="mt-s" aria-hidden>
         {label}
       </T>
