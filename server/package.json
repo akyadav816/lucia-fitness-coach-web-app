@@ -1,0 +1,59 @@
+{
+  "name": "lucia-server",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^11.0.0",
+    "@livekit/agents": "^1.11.1",
+    "@livekit/agents-plugin-anthropic": "^1.11.1",
+    "@livekit/agents-plugin-deepgram": "^1.11.1",
+    "@livekit/agents-plugin-sarvam": "^1.11.1",
+    "@livekit/agents-plugin-silero": "^1.11.1",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "google-auth-library": "^11.3.4",
+    "jose": "^6.3.0",
+    "livekit-server-sdk": "^2.20.1",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/scripts/migrate.ts",
+    "metrics": "tsx src/scripts/metrics.ts",
+    "voice:dev": "tsx src/voice-agent/worker.ts dev",
+    "voice:start": "tsx src/voice-agent/worker.ts start"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.18.20": true,
+    "onnxruntime-node@1.24.3": true
+  },
+  "overrides": {
+    "adm-zip": "^0.6.1"
+  }
+}
