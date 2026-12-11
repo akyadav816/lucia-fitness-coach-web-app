@@ -2,10 +2,10 @@
  * Lucia Coach: what you get, the exact price and trial terms before buying,
  * and once subscribed, the next charge and a one-click cancel.
  *
- * On the web, plans are bought through Razorpay. A subscription bought in the
- * Android app (Google Play) shows here too and can be cancelled here.
+ * Plans are bought through Razorpay (UPI autopay or card); the server creates
+ * and verifies every subscription.
  */
-import { Check, ExternalLink, FlaskConical, Smartphone } from 'lucide-react';
+import { Check, Clock, FlaskConical } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { ask } from '../components/dialogs';
@@ -67,15 +67,8 @@ export default function Subscription() {
             {s.canCancel && (
               <Button kind="outlined" block label={s.inTrial ? 'Cancel free trial' : 'Cancel subscription'} onClick={b.busy ? undefined : () => void cancel()} />
             )}
-            {hasSubscription(s) && s.provider === 'play' && (
-              <a className="btn btn-text btn-block mt-s" href={s.manageUrl} target="_blank" rel="noopener noreferrer">
-                Manage in Google Play <ExternalLink size={16} aria-hidden />
-              </a>
-            )}
             <T v="small" className="mt-l">
-              {s.provider === 'play'
-                ? 'Bought in the Android app: payments are handled by Google Play.'
-                : 'On the web, payments are handled by Razorpay (UPI autopay or card); card and UPI details never reach us.'}{' '}
+              Payments are handled by Razorpay (UPI autopay or card); card and UPI details never reach us.{' '}
               Prices include GST. Cancel anytime in one click here; you keep access until the end of the period you paid for,
               and you're never charged again.
             </T>
@@ -121,10 +114,10 @@ function Plans({ b, s, plans }: { b: Billing; s: SubscriptionStatus; plans: Plan
   if (!s.webBilling) {
     return (
       <InfoCard
-        icon={Smartphone}
+        icon={Clock}
         tone="calm"
-        title="Subscribe in the Android app"
-        text={`Web checkout is coming soon. Subscribe to ${COACH_NAME} Coach in the Android app (Google Play) and it unlocks here too, on the same account.`}
+        title="Checkout opens soon"
+        text={`Subscriptions to ${COACH_NAME} Coach aren't open yet. Everything free keeps working in the meantime.`}
         className="mb-m"
       />
     );
@@ -215,7 +208,7 @@ function StatusCard({ s }: { s: SubscriptionStatus }) {
   if (s.plan) rows.push(['Plan', PLAN_NAMES[s.plan] ?? s.plan]);
   if (s.nextChargeAt) rows.push(['Next charge', `₹${s.nextChargeInr ?? '—'} on ${fmtDateTime(s.nextChargeAt)}`]);
   else if (s.accessUntil) rows.push(['Access until', `${fmtDateTime(s.accessUntil)} · no further charges`]);
-  if (s.provider) rows.push(['Bought via', { play: 'Google Play (Android app)', razorpay: 'Razorpay (web)', test: 'Test mode' }[s.provider]]);
+  if (s.provider) rows.push(['Bought via', { play: 'Google Play', razorpay: 'Razorpay', test: 'Test mode' }[s.provider]]);
   return (
     <Card>
       <div className="pad">
@@ -234,18 +227,16 @@ function StatusCard({ s }: { s: SubscriptionStatus }) {
             </div>
           ))}
         </dl>
-        {s.inTrial && s.trialReminderAt && (
+        {s.inTrial && s.provider === 'razorpay' && (
           <T v="small" className="mt-s">
-            {s.provider === 'razorpay'
-              ? 'Razorpay notifies you before the first charge.'
-              : `The Android app reminds you 24 hours before the first charge.`}
+            Razorpay notifies you before the first charge.
           </T>
         )}
         {(s.status === 'on_hold' || s.status === 'grace') && (
           <T v="small" className="mt-s">
             {s.provider === 'razorpay'
               ? 'Razorpay will retry the payment. Make sure your UPI autopay or card is still active.'
-              : `Update your payment method in Google Play to keep ${COACH_NAME} Coach.`}
+              : `Update your payment method to keep ${COACH_NAME} Coach.`}
           </T>
         )}
       </div>

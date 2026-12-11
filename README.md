@@ -1,69 +1,71 @@
 # Lucia: AI Health And Fitness Coach (web)
 
-The browser version of Lucia. It covers everything the Android app does
-except Health Connect: onboarding, Today, the plan, chat and voice calls with
+Lucia in the browser: onboarding, Today, the plan, chat and voice calls with
 Lucia, guided workouts, progress, the weekly report, settings and the
 subscription.
 
-React 19 + TypeScript + Vite. No backend lives in this repo: the web app talks
-to the **same Lucia API** as the Android app
-([lucia-fitness-coach](https://github.com/akyadav816/lucia-fitness-coach), `server/`),
-so one account, plan and subscription work on both.
+Everything is JS/TS and lives in this repo:
 
 ```
-Browser ──/api──► Lucia API (Fastify + Postgres) ◄── Android app
-                     │
-                     ├─ OpenAI (chat, plan changes), LiveKit (calls)
-                     └─ Google Play + Razorpay (subscriptions)
+web app (React 19 + Vite, this folder) ──/api──► server/ (Fastify + Postgres)
+                                                    │
+                                                    ├─ Claude (chat, plan changes), LiveKit (calls)
+                                                    └─ Razorpay (subscriptions)
 ```
 
 ## Run it locally
 
-Needs Node 22+ and the Lucia API running locally (see the server README; it
-listens on `http://localhost:8001`).
+Needs Node 22+ and Postgres 16+.
 
 ```bash
+# 1. The API (terminal 1)
+cd server
 npm install
-cp .env.example .env      # optional, the defaults work for local development
+cp .env.example .env      # then fill in JWT_SECRET and OTP_PEPPER
+createdb lucia_web
+npm run dev               # http://localhost:8000
+
+# 2. The web app (terminal 2, repo root)
+npm install
 npm run dev               # http://localhost:5173
 ```
 
-The dev server proxies `/api/*` to `LUCIA_API_URL`, so the browser only ever
-talks to its own origin and the API needs no CORS setup in development.
-Sign in with any Indian number; in dev the server logs the OTP to its console.
+The web dev server proxies `/api/*` to `LUCIA_API_URL` (default
+`http://localhost:8000`), so the browser only ever talks to its own origin and
+the API needs no CORS setup in development. Sign in with any Indian mobile
+number; in development the server prints the code to its console
+(`DEV OTP for ...`). See [server/README.md](server/README.md) for the API, its
+settings, test mode and the voice worker.
 
-| Command | What it does |
+| Command (repo root) | What it does |
 |---|---|
-| `npm run dev` | Dev server with hot reload |
+| `npm run dev` | Web dev server with hot reload |
 | `npm run build` | Typecheck, then production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
-| `npm test` | Unit and page tests (Vitest + Testing Library, jsdom) |
+| `npm test` | Web tests (Vitest + Testing Library, jsdom) |
 | `npm run lint` | ESLint (incl. React hooks rules) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run sync-core` | Copy the shared core from the Android app |
-| `npm run check-core` | Fail if the shared core has drifted from the Android app |
+| `npm run server:install` | Install the API's dependencies |
+| `npm run server:dev` | Run the API with reload |
+| `npm run server:test` | API tests (in-memory Postgres, no keys needed) |
+| `npm run test:all` | Web and API tests |
 
 ## Code layout
 
 ```
 src/
-  models/ engine/ content/   shared core: plan engine, fasting, safety, exercises, meals
-  state/coach.ts             shared core: offline-first app state and sync
-  services/                  web: API client, storage, billing (Razorpay), theme
+  models/ engine/ content/   plan engine, fasting, safety, exercises, meals
+  state/                     offline-first app state and sync (CoachState)
+  services/                  API client, storage, billing (Razorpay), theme
   components/                UI kit, dialogs, pickers, layout (sidebar / bottom nav)
   pages/                     one file per screen
   __tests__/                 Vitest tests
-scripts/sync-core.mjs        keeps the shared core identical to the Android app
+server/                      the Lucia API and voice worker (own package.json)
 ```
 
-### Shared core
-
-The plan engine, models, content and `CoachState` are the Android app's files,
-copied verbatim by `npm run sync-core` (from `LUCIA_APP_SRC`, default
-`../Fitness-Health-App-React-Native/app/src`). Never edit them here: change them in
-the Android app, then sync. `npm run check-core` (run it in CI) fails when the
-copies differ. Platform pieces (storage, API client, billing, health data) are
-written separately for each platform and injected into `CoachState`.
+The plan engine runs in the browser and works offline. Changes are saved at
+once and synced to the API in the background. Platform pieces (storage, the API
+client, billing) are injected into `CoachState`.
 
 ## Security model
 
@@ -104,8 +106,9 @@ needs a fallback that serves `index.html` for unknown paths.
 
 ## Deploying
 
-1. Build: `npm ci && npm run build`. Upload `dist/` to any static host or CDN.
-2. Pick one way to reach the API:
+1. Deploy `server/` (see its README) with `ENV=prod` and a managed Postgres.
+2. Build the web app: `npm ci && npm run build`. Upload `dist/` to any static host or CDN.
+3. Pick one way to reach the API:
    - **Same origin (simplest):** route `https://app.example.com/api/*` to the
      API (strip `/api`) with your reverse proxy or CDN. Keep the default
      `VITE_API_BASE_URL=/api`.
@@ -113,14 +116,14 @@ needs a fallback that serves `index.html` for unknown paths.
      and set `CORS_ORIGINS=https://app.example.com` on the API. Both hosts must
      be on the same site (same registrable domain), or browsers won't send the
      SameSite=Strict cookie.
-3. Set `VITE_MEDIA_BASE_URL` to the exercise video CDN.
+4. Set `VITE_MEDIA_BASE_URL` to the exercise video CDN.
 
-## Web subscriptions (Razorpay)
+## Subscriptions (Razorpay)
 
-Web checkout is turned on by the API's `RAZORPAY_*` settings (see
-`server/.env.example`). Without them, the subscription page asks people to
-subscribe in the Android app, and a Play subscription still unlocks Lucia Coach
-on the web.
+Checkout is turned on by the API's `RAZORPAY_*` settings (see
+`server/.env.example`). Without them, the subscription page says checkout opens
+soon, and everything free keeps working. In test mode the API fakes the
+subscription, so the whole flow can be tried without Razorpay.
 
 1. In the Razorpay Dashboard, create three plans: ₹499/month, ₹1,199/3 months
    and ₹3,999/year. Put their IDs in `RAZORPAY_PLAN_*`.
@@ -130,7 +133,7 @@ on the web.
 4. Use test-mode keys until the full flow works: trial, first charge,
    cancellation and a failed payment.
 
-Each account gets one free trial across Play and Razorpay. Cancelling during the trial
+Each account gets one free trial. Cancelling during the trial
 stops the subscription at once, with no charge, and access lasts until the trial
 ends. A cancelled paid period runs until its end.
 

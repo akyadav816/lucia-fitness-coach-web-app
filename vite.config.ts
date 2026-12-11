@@ -4,14 +4,14 @@
  *
  * In development the web app calls the Lucia API through this server at /api
  * (same origin), so the HttpOnly sign-in cookie works without CORS. Point
- * LUCIA_API_URL at the API if it isn't on http://localhost:8001.
+ * LUCIA_API_URL at the API (server/) if it isn't on http://localhost:8000.
  */
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const api = env.LUCIA_API_URL || 'http://localhost:8001';
+  const api = env.LUCIA_API_URL || 'http://localhost:8000';
   return {
     plugins: [react()],
     server: {
@@ -32,6 +32,7 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       css: false,
+      exclude: ['server/**', 'node_modules/**', 'dist/**'],
     },
   };
 });

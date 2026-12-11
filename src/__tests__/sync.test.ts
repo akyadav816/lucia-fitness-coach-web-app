@@ -3,7 +3,7 @@
  * background; the server's plan wins when Lucia changed it; failures retry
  * automatically.
  *
- * Ported from the Android app (jest -> vitest); the logic under test (state/coach.ts) is shared.
+ * The logic under test is state/coach.ts.
  */
 import { createPlan } from '../engine/planEngine';
 import { analytics } from '../services/analytics';

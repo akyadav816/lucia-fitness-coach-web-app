@@ -10,8 +10,7 @@ import { noHealth } from '../services/healthService';
 import { browserStorage } from '../services/storage';
 import { CoachState } from './coach';
 
-/** Steps can't be read from a browser: the web app logs them by hand, and the
- * Android app's Health Connect steps arrive through the account. */
+/** Steps can't be read from a browser: the web app logs them by hand. */
 export const coach = new CoachState(api, browserStorage, noHealth);
 export const billing = new Billing(api);
 

@@ -14,7 +14,7 @@ const ITEMS: [LucideIcon, string, string][] = [
   [
     Activity,
     'Activity data',
-    'Steps and workouts you log here, and from Health Connect in the Android app if you allow it, to track progress.',
+    'Steps and workouts you log here, to track progress.',
   ],
   [
     Phone,

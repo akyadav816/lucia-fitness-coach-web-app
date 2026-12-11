@@ -8,8 +8,6 @@
  * - After checkout the result is sent to the server, which checks Razorpay's
  *   signature and re-reads the subscription. If the tab closes first, Razorpay's
  *   webhook activates it anyway.
- * - A subscription bought in the Android app (Google Play) works here too, and
- *   is managed (cancelled) the same way, through the server.
  * - Test mode: the server's fake billing instead of Razorpay.
  */
 import { COACH_NAME } from '../theme';

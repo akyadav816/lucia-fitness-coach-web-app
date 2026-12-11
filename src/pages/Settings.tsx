@@ -5,7 +5,6 @@ import {
   CloudUpload,
   Crown,
   Dumbbell,
-  HeartPulse,
   Info,
   LogOut,
   MicVocal,
@@ -84,12 +83,6 @@ export default function Settings() {
           <Card>
             <AppearanceSetting />
             <Divider inset={56} />
-            <Row
-              icon={HeartPulse}
-              title="Health Connect"
-              subtitle="Connect it in the Android app: your steps then appear here too"
-            />
-            <Divider inset={56} />
             <DailyCallSettings />
           </Card>
           <Card>
@@ -160,7 +153,7 @@ function AppearanceSetting() {
 }
 
 /** Daily call: on/off, time, and consent to keep call transcripts. Saved to the
- * account; the Android app reminds the user at that time. */
+ * account. */
 function DailyCallSettings() {
   const s = useCoach();
   const [cs, setCs] = useState<CallSettings | null>(null);
@@ -206,7 +199,7 @@ function DailyCallSettings() {
       <Row
         icon={Phone}
         title={`Daily call with ${COACH_NAME}`}
-        subtitle={cs.enabled ? `Reminder every day at ${cs.dailyTime} in the Android app` : 'Off'}
+        subtitle={cs.enabled ? `Every day at ${cs.dailyTime}` : 'Off'}
         right={<Switch label={`Daily call with ${COACH_NAME}`} checked={cs.enabled} onChange={(v) => void save({ ...cs, enabled: v })} />}
       />
       {cs.enabled && (

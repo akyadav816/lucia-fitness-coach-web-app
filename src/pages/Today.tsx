@@ -103,9 +103,6 @@ function Hero() {
         <button type="button" className="hero-button" style={{ background: '#fff', color: 'var(--brand-deep)' }} onClick={() => setAskSteps(true)}>
           Enter steps
         </button>
-        <T v="small" as="span" color={soft}>
-          Steps from Health Connect sync from the Android app
-        </T>
       </div>
       <NumberPrompt
         open={askSteps}

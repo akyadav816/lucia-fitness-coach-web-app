@@ -3,8 +3,8 @@
  * - theme, crash reports and usage events (services/analytics.ts);
  * - load the coach record from this browser, then sync with the account;
  * - once signed in: load the subscription;
- * - back on the tab: push anything still waiting, pull changes made on the
- *   phone (steps from Health Connect, a plan Lucia changed), refresh the
+ * - back on the tab: push anything still waiting, pull changes made in
+ *   another tab or by Lucia (a plan change), refresh the
  *   subscription;
  * - signing out in one tab signs out every tab of this browser.
  */

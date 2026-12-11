@@ -14,8 +14,10 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "sync-core": "node scripts/sync-core.mjs",
-    "check-core": "node scripts/sync-core.mjs --check"
+    "server:install": "npm --prefix server install",
+    "server:dev": "npm --prefix server run dev",
+    "server:test": "npm --prefix server test",
+    "test:all": "npm test && npm --prefix server test"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.3.1",
