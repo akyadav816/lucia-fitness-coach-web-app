@@ -1,0 +1,9 @@
+{
+  "name": "Lucia: AI Health And Fitness Coach",
+  "short_name": "Lucia",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#E8613C",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
